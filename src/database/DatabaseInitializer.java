@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-/** Creates the seven attendance tables and migrates the legacy QR schema. */
+/** Creates the attendance schema and migrates older database layouts. */
 public final class DatabaseInitializer {
     private static final List<String> TABLES = List.of(
             "CREATE TABLE IF NOT EXISTS students (student_id INTEGER PRIMARY KEY AUTOINCREMENT, "
@@ -20,6 +20,9 @@ public final class DatabaseInitializer {
             "CREATE TABLE IF NOT EXISTS teachers (teacher_id INTEGER PRIMARY KEY AUTOINCREMENT, "
                     + "name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, phone TEXT NOT NULL, "
                     + "department TEXT NOT NULL, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS admins (admin_id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    + "username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, "
+                    + "created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
             "CREATE TABLE IF NOT EXISTS courses (course_id INTEGER PRIMARY KEY AUTOINCREMENT, "
                     + "course_code TEXT NOT NULL UNIQUE, course_name TEXT NOT NULL, description TEXT, credit_hours INTEGER)",
             "CREATE TABLE IF NOT EXISTS course_teachers (assignment_id INTEGER PRIMARY KEY AUTOINCREMENT, "
@@ -49,18 +52,37 @@ public final class DatabaseInitializer {
 
     private DatabaseInitializer() { }
 
-    /** Creates the schema or transactionally upgrades the original seven-table schema. */
+    /** Creates the schema or transactionally upgrades older schemas after making a backup. */
     public static void initializeDatabase() throws SQLException {
         try (Connection connection = DBConnection.getConnection()) {
-            if (tableExists(connection, "students") && requiresLegacyMigration(connection)) {
+            boolean existingSchema = tableExists(connection, "students");
+            boolean legacyMigration = existingSchema && requiresLegacyMigration(connection);
+            boolean adminMigration = existingSchema && !tableExists(connection, "admins");
+            if (legacyMigration) {
                 createMigrationBackup(connection);
                 migrateLegacySchema(connection);
             } else {
-                executeAll(connection, TABLES);
+                if (adminMigration) createMigrationBackup(connection);
+                List<String> initialTables = adminMigration
+                        ? java.util.stream.IntStream.range(0, TABLES.size())
+                                .filter(index -> index != 2).mapToObj(TABLES::get).toList()
+                        : TABLES;
+                executeAll(connection, initialTables);
                 executeAll(connection, INDEXES);
             }
-            try (Statement statement = connection.createStatement()) {
-                statement.execute("PRAGMA user_version = 2");
+            boolean originalAutoCommit = connection.getAutoCommit();
+            connection.setAutoCommit(false);
+            try {
+                executeAll(connection, List.of(TABLES.get(2)));
+                try (Statement statement = connection.createStatement()) {
+                    statement.execute("PRAGMA user_version = 3");
+                }
+                connection.commit();
+            } catch (SQLException | RuntimeException exception) {
+                connection.rollback();
+                throw exception;
+            } finally {
+                connection.setAutoCommit(originalAutoCommit);
             }
         }
     }
@@ -102,6 +124,7 @@ public final class DatabaseInitializer {
             statement.execute("CREATE TABLE teachers_new (teacher_id INTEGER PRIMARY KEY AUTOINCREMENT, "
                     + "name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, phone TEXT NOT NULL, "
                     + "department TEXT NOT NULL, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL)");
+            statement.execute(TABLES.get(2));
             statement.execute("CREATE TABLE courses_new (course_id INTEGER PRIMARY KEY AUTOINCREMENT, "
                     + "course_code TEXT NOT NULL UNIQUE, course_name TEXT NOT NULL, description TEXT, credit_hours INTEGER)");
             statement.execute("CREATE TABLE course_teachers_new (assignment_id INTEGER PRIMARY KEY AUTOINCREMENT, "

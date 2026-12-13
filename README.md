@@ -11,11 +11,11 @@ SAMS is a desktop application for managing student records, course assignments, 
 - Attendance reports by course and date range.
 - Excel `.xlsx` templates, row validation, import previews, and atomic imports.
 - Local SQLite initialization and migration support.
-- Password hashing for teacher accounts and Admin environment credentials.
+- Password hashing for Admin and Teacher accounts stored in SQLite.
 
 ## Roles and permissions
 
-**Admin** access is configured through environment variables. Admins can manage student and teacher records, courses, teacher assignments, enrollments, sessions, attendance, and reports. Admins can also use bulk import.
+**Admin** accounts are stored in SQLite. Admins can manage student and teacher records, courses, teacher assignments, enrollments, sessions, attendance, and reports. Admins can also use bulk import.
 
 **Teacher** accounts are managed by an Admin. A Teacher can view assigned courses and their sessions, and record attendance for sessions belonging to those courses. Teacher access is scoped to the authenticated teacher account.
 
@@ -30,19 +30,20 @@ SAMS is a desktop application for managing student records, course assignments, 
 
 ## Database overview
 
-The application initializes seven related tables in `database/attendance.db`:
+The application initializes eight related tables in `database/attendance.db`:
 
 | Table | Purpose |
 | --- | --- |
 | `students` | Student contact and enrollment details |
 | `teachers` | Teacher accounts and password hashes |
+| `admins` | Admin usernames, password hashes, and creation timestamps |
 | `courses` | Course catalogue |
 | `course_teachers` | Teacher-to-course assignments |
 | `student_courses` | Student course enrollments |
 | `sessions` | Scheduled course sessions and their status |
 | `attendance` | A student's attendance status for a session |
 
-Schema creation, indexes, and the legacy schema migration are implemented in `src/database/DatabaseInitializer.java`. Runtime data is kept outside the source tree in the local `database/` directory.
+Schema creation, indexes, and migrations are implemented in `src/database/DatabaseInitializer.java`. Before upgrading an existing database, the initializer creates a SQLite snapshot in `database/backups/`. Runtime data is kept outside the source tree in the local `database/` directory.
 
 ## Project structure
 
@@ -83,29 +84,11 @@ mvn exec:java
 
 On first launch, SAMS creates the local `database/attendance.db` file and initializes the schema. Keep the working directory writable so the application can create and update this database.
 
-## Configure the Admin account
+## Create the first Admin account
 
-Set both environment variables before launching the application:
+Launch the application with `mvn exec:java`. When the database contains no Admin account, the application opens a dedicated **Create Admin Account** screen before sign-in. Enter a username, password, and confirmation; the password fields hide typed characters. After the account is saved, the application opens the normal sign-in screen. Later launches go directly to sign-in. Setup never selects a default username or password.
 
-- `SAS_ADMIN_USERNAME`: Admin login name.
-- `SAS_ADMIN_PASSWORD_HASH`: PBKDF2-HMAC-SHA256 hash of the Admin password.
-
-Generate a hash from an interactive terminal after compiling the project. The command prompts without echoing the password and prints the resulting hash:
-
-```shell
-mvn compile
-java -cp out database.AdminAuthenticator --hash-password
-```
-
-For PowerShell, set the values for the current terminal session (paste the hash produced above):
-
-```powershell
-$env:SAS_ADMIN_USERNAME = 'admin'
-$env:SAS_ADMIN_PASSWORD_HASH = '<paste-generated-hash-here>'
-mvn exec:java
-```
-
-Use a unique, strong password and keep the password and hash in a secure local secret store. Never commit either value or place them in a shared `.env` file. The configured Admin account is separate from Teacher accounts stored in the database.
+Admin passwords are hashed with the existing PBKDF2-HMAC-SHA256 `PasswordHasher` before they are stored in the SQLite `admins` table. Plain-text passwords are not written to the database. Admin sign-in then works from the same local account store after restarting the application.
 
 ## Tests
 
@@ -132,6 +115,6 @@ Screenshots are intentionally omitted from the repository.
 
 - The SQLite database contains personal and attendance records and is stored locally without application-level encryption. Protect the computer, database file, and backups with appropriate filesystem and device security.
 - Never commit the database, its backups, SQLite `-wal`/`-shm`/journal files, imported spreadsheets, credentials, password hashes, or screenshots containing user information.
-- Teacher passwords and the Admin password are verified using PBKDF2-HMAC-SHA256 hashes. Keep Admin configuration in environment variables or a secure local secret store.
+- Teacher and Admin passwords are verified using PBKDF2-HMAC-SHA256 hashes. The `admins` table stores only the Admin username, password hash, and account creation time.
 - The project `.gitignore` excludes the local database directory, build outputs, screenshots and image files, spreadsheets, secrets, and IDE/OS temporary files.
 - Before sharing a database or backup for debugging, remove or anonymize all personal records.

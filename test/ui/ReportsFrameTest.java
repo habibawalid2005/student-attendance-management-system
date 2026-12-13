@@ -35,9 +35,7 @@ public final class ReportsFrameTest {
         AttendanceDAO attendanceDAO = new AttendanceDAO();
         String operationAdmin = "reports_operation_admin_" + UUID.randomUUID().toString().replace("-", "");
         String operationPassword = "Operation-password-" + operationAdmin;
-        AdminAuthenticator operationAuthenticator = new AdminAuthenticator(Map.of(
-                AdminAuthenticator.ADMIN_USERNAME_ENV, operationAdmin,
-                AdminAuthenticator.ADMIN_PASSWORD_HASH_ENV, PasswordHasher.hash(operationPassword)), teacherDAO);
+        AdminAuthenticator operationAuthenticator = database.TestAdminSupport.authenticator(operationAdmin, operationPassword, teacherDAO);
         AdminAuthenticator.AuthenticatedUser operationUser = operationAuthenticator.authenticate(operationAdmin, operationPassword);
         ReportsFrame.SQLiteReportProvider provider = new ReportsFrame.SQLiteReportProvider(
                 operationAuthenticator, operationUser, courseDAO, new ReportDAO());
@@ -127,8 +125,7 @@ public final class ReportsFrameTest {
 
             String username = "report_admin_" + token;
             String password = "Admin-password-" + token;
-            authenticator = new AdminAuthenticator(Map.of(AdminAuthenticator.ADMIN_USERNAME_ENV, username,
-                    AdminAuthenticator.ADMIN_PASSWORD_HASH_ENV, PasswordHasher.hash(password)), teacherDAO);
+            authenticator = database.TestAdminSupport.authenticator(username, password, teacherDAO);
             admin = authenticator.authenticate(username, password);
             teacherUser = authenticator.authenticate(teacher.getUsername(), "Teacher-password-" + token);
             require(ReportsFrame.isAuthorizedForReports(authenticator, admin), "authenticated Admin may access reports");

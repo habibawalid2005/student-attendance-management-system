@@ -13,7 +13,7 @@ public final class StudentsFrameTest {
     private StudentsFrameTest() { }
     public static void main(String[] args)throws Exception{
         String token=UUID.randomUUID().toString().replace("-","");String username="student_admin_"+token,password="Admin-pass-"+token;
-        AdminAuthenticator auth=new AdminAuthenticator(Map.of(AdminAuthenticator.ADMIN_USERNAME_ENV,username,AdminAuthenticator.ADMIN_PASSWORD_HASH_ENV,PasswordHasher.hash(password)),new TeacherDAO());
+        AdminAuthenticator auth=database.TestAdminSupport.authenticator(username, password, new TeacherDAO());
         var admin=auth.authenticate(username,password);var provider=new StudentsFrame.SQLiteStudentDataProvider(auth,admin,new StudentDAO());
         long id=0;
         try{

@@ -23,9 +23,7 @@ public final class CoursesFrameTest {
         String token = UUID.randomUUID().toString().replace("-", "");
         String operationAdmin = "courses_operation_admin_" + token;
         String operationPassword = "Operation-password-" + token;
-        AdminAuthenticator operationAuthenticator = new AdminAuthenticator(Map.of(
-                AdminAuthenticator.ADMIN_USERNAME_ENV, operationAdmin,
-                AdminAuthenticator.ADMIN_PASSWORD_HASH_ENV, PasswordHasher.hash(operationPassword)), teacherDAO);
+        AdminAuthenticator operationAuthenticator = database.TestAdminSupport.authenticator(operationAdmin, operationPassword, teacherDAO);
         AuthenticatedUser operationUser = operationAuthenticator.authenticate(operationAdmin, operationPassword);
         CoursesFrame.SQLiteCourseProvider provider = new CoursesFrame.SQLiteCourseProvider(
                 operationAuthenticator, operationUser, courseDAO, teacherDAO);
@@ -96,9 +94,7 @@ public final class CoursesFrameTest {
 
             String adminUsername = "courses_frame_admin_" + token;
             String adminPassword = "Admin-password-" + token;
-            authenticator = new AdminAuthenticator(Map.of(
-                    AdminAuthenticator.ADMIN_USERNAME_ENV, adminUsername,
-                    AdminAuthenticator.ADMIN_PASSWORD_HASH_ENV, PasswordHasher.hash(adminPassword)), teacherDAO);
+            authenticator = database.TestAdminSupport.authenticator(adminUsername, adminPassword, teacherDAO);
             adminUser = authenticator.authenticate(adminUsername, adminPassword);
             teacherUser = authenticator.authenticate(firstTeacher.getUsername(), "First-password-" + token);
             require(CoursesFrame.isAuthorizedForCourseManagement(authenticator, adminUser),

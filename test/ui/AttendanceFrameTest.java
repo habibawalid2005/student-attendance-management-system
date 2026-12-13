@@ -16,7 +16,7 @@ public final class AttendanceFrameTest {
         Teacher t=new Teacher(0,"Attendance "+token,"attendance."+token+"@example.test","+20 111 000 0000","Software","attendance_"+token,"Teacher-pass-"+token);
         Course c=new Course(0,"ATF-"+token,"Attendance Frame "+token,"",3),other=new Course(0,"ATX-"+token,"Other "+token,"",3);
         Student a=new Student(0,"Student A "+token,"a."+token+"@example.test","+20 100 000 0000","Software",2026),b=new Student(0,"Student B "+token,"b."+token+"@example.test","+20 100 000 0001","Software",2026);
-        Session session=null;String adminName="attendance_admin_"+token,adminPass="Admin-pass-"+token;AdminAuthenticator auth=new AdminAuthenticator(Map.of(AdminAuthenticator.ADMIN_USERNAME_ENV,adminName,AdminAuthenticator.ADMIN_PASSWORD_HASH_ENV,PasswordHasher.hash(adminPass)),td);AuthenticatedUser admin=auth.authenticate(adminName,adminPass),teacher=null;
+        Session session=null;String adminName="attendance_admin_"+token,adminPass="Admin-pass-"+token;AdminAuthenticator auth=database.TestAdminSupport.authenticator(adminName, adminPass, td);AuthenticatedUser admin=auth.authenticate(adminName,adminPass),teacher=null;
         try{
             td.addTeacher(t);cd.addCourse(c);cd.addCourse(other);cd.assignTeacherToCourse(c.getCourseId(),t.getTeacherId());sd.addStudent(a);sd.addStudent(b);ed.enrollStudent(a.getStudentId(),c.getCourseId());ed.enrollStudent(b.getStudentId(),c.getCourseId());
             teacher=auth.authenticate(t.getUsername(),"Teacher-pass-"+token);session=new Session(0,c.getCourseId(),t.getTeacherId(),"2027-04-10","09:00","10:00","OPEN");ses.createSession(session);final long sessionId=session.getSessionId();

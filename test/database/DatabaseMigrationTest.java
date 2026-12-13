@@ -14,6 +14,8 @@ public final class DatabaseMigrationTest {
         Path file=Files.createTempFile("sams-legacy-", ".db");
         try(Connection c=DriverManager.getConnection("jdbc:sqlite:"+file.toAbsolutePath());Statement s=c.createStatement()){
             s.execute("PRAGMA foreign_keys=ON");
+            s.execute("CREATE TABLE admins(admin_id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT NOT NULL UNIQUE,password_hash TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+            s.execute("INSERT INTO admins(username,password_hash) VALUES('existing_admin','admin-hash-sentinel')");
             s.execute("CREATE TABLE students(student_id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,email TEXT UNIQUE NOT NULL,phone TEXT NOT NULL,department TEXT NOT NULL,enrollment_year INTEGER NOT NULL,username TEXT UNIQUE NOT NULL,password TEXT NOT NULL)");
             s.execute("CREATE TABLE teachers(teacher_id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,email TEXT UNIQUE NOT NULL,phone TEXT NOT NULL,department TEXT NOT NULL,username TEXT UNIQUE NOT NULL,password TEXT NOT NULL)");
             s.execute("CREATE TABLE courses(course_id INTEGER PRIMARY KEY AUTOINCREMENT,course_code TEXT UNIQUE NOT NULL,course_name TEXT NOT NULL,description TEXT,credit_hours INTEGER)");
@@ -29,6 +31,7 @@ public final class DatabaseMigrationTest {
             DatabaseInitializer.migrateLegacySchema(c);
             require(count(c,"students")==1&&count(c,"teachers")==1&&count(c,"courses")==1&&count(c,"course_teachers")==1&&count(c,"student_courses")==1&&count(c,"sessions")==1&&count(c,"attendance")==1,"migration preserves every application row");
             require(value(c,"SELECT password_hash FROM teachers").equals("$pbkdf2-sha256$existing-hash"),"teacher hash is preserved");
+            require(count(c,"admins")==1&&value(c,"SELECT username FROM admins").equals("existing_admin")&&value(c,"SELECT password_hash FROM admins").equals("admin-hash-sentinel"),"migration preserves an existing Admin table and account");
             require(columns(c,"students").equals("student_id,name,email,phone,department,enrollment_year"),"student login columns are removed");
             require(columns(c,"sessions").equals("session_id,course_id,teacher_id,session_date,start_time,end_time,status"),"QR session fields are removed");
             require(columns(c,"attendance").equals("attendance_id,student_id,session_id,status,recorded_at"),"IP metadata is removed");

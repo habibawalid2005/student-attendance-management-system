@@ -6,13 +6,11 @@ import database.AdminAuthenticator.Role;
 import database.CourseDAO;
 import database.DashboardStatsDAO;
 import database.DashboardStatsDAO.Statistics;
-import database.PasswordHasher;
 import database.SessionDAO;
 import database.StudentDAO;
 import database.TeacherDAO;
 import java.sql.SQLException;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -71,12 +69,7 @@ public final class DashboardFrameTest {
             require(after.totalCourses() == before.totalCourses() + 1, "course statistic should come from SQLite");
             require(after.totalSessions() == before.totalSessions() + 1, "session statistic should come from SQLite");
 
-            String adminHash = PasswordHasher.hash(adminPassword);
-            authenticator = new AdminAuthenticator(
-                    Map.of(
-                            AdminAuthenticator.ADMIN_USERNAME_ENV, adminUsername,
-                            AdminAuthenticator.ADMIN_PASSWORD_HASH_ENV, adminHash),
-                    teacherDAO);
+            authenticator = database.TestAdminSupport.authenticator(adminUsername, adminPassword, teacherDAO);
             adminUser = authenticator.authenticate(adminUsername, adminPassword);
             teacherUser = authenticator.authenticate(teacherUsername, teacherPassword);
             require(adminUser != null && teacherUser != null, "test accounts should authenticate");

@@ -27,17 +27,21 @@ public final class IntegrationTestSuite {
                 new TestCase("ui.AttendanceFrameTest", ui.AttendanceFrameTest::main),
                 new TestCase("ui.ReportsFrameTest", ui.ReportsFrameTest::main));
 
-        for (TestCase test : tests) {
-            System.out.println("[ RUN      ] " + test.name());
-            try {
-                test.main().run(args);
-                System.out.println("[       OK ] " + test.name());
-            } catch (Throwable failure) {
-                System.err.println("[  FAILED  ] " + test.name());
-                throw new AssertionError("Standalone integration test failed: " + test.name(), failure);
+        try {
+            for (TestCase test : tests) {
+                System.out.println("[ RUN      ] " + test.name());
+                try {
+                    test.main().run(args);
+                    System.out.println("[       OK ] " + test.name());
+                } catch (Throwable failure) {
+                    System.err.println("[  FAILED  ] " + test.name());
+                    throw new AssertionError("Standalone integration test failed: " + test.name(), failure);
+                }
             }
+            System.out.println("All " + tests.size() + " standalone integration tests passed.");
+        } finally {
+            database.TestAdminSupport.cleanup();
         }
-        System.out.println("All " + tests.size() + " standalone integration tests passed.");
     }
 
     private record TestCase(String name, TestMain main) { }

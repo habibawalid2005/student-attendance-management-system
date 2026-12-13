@@ -10,7 +10,7 @@ import java.sql.Statement;
 
 /** Provides connections to the application's local SQLite database. */
 public final class DBConnection {
-    private static final Path DATABASE_FILE = Path.of("database", "attendance.db");
+    private static final String DATABASE_PATH_PROPERTY = "sas.database.path";
 
     private DBConnection() {
     }
@@ -23,7 +23,11 @@ public final class DBConnection {
      * @throws SQLException if the database cannot be opened or configured
      */
     public static Connection getConnection() throws SQLException {
-        Path absoluteDatabaseFile = DATABASE_FILE.toAbsolutePath();
+        String configuredPath = System.getProperty(DATABASE_PATH_PROPERTY);
+        Path databaseFile = configuredPath == null || configuredPath.isBlank()
+                ? Path.of("database", "attendance.db")
+                : Path.of(configuredPath);
+        Path absoluteDatabaseFile = databaseFile.toAbsolutePath();
         try {
             Files.createDirectories(absoluteDatabaseFile.getParent());
         } catch (IOException exception) {

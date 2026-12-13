@@ -1,9 +1,12 @@
 import database.DatabaseInitializer;
+import database.AdminDAO;
 import java.awt.GraphicsEnvironment;
+import java.sql.SQLException;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import ui.LoginFrame;
+import ui.AdminSetupFrame;
 import ui.UiTheme;
 
 /** Official application entry point for StudentAttendanceSystem. */
@@ -38,7 +41,15 @@ public final class Main {
             // Keep Swing's default look and feel if the platform theme is unavailable.
         }
         UiTheme.installDefaults();
-        new LoginFrame().setVisible(true);
+        try {
+            if (new AdminDAO().hasAdmins()) {
+                new LoginFrame().setVisible(true);
+            } else {
+                new AdminSetupFrame().setVisible(true);
+            }
+        } catch (SQLException exception) {
+            showStartupError(exception);
+        }
     }
 
     private static void showStartupError(Exception exception) {

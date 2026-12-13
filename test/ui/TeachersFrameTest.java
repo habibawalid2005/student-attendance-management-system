@@ -22,9 +22,7 @@ public final class TeachersFrameTest {
         String token = UUID.randomUUID().toString().replace("-", "");
         String operationAdmin = "teachers_operation_admin_" + token;
         String operationPassword = "Operation-password-" + token;
-        AdminAuthenticator operationAuthenticator = new AdminAuthenticator(Map.of(
-                AdminAuthenticator.ADMIN_USERNAME_ENV, operationAdmin,
-                AdminAuthenticator.ADMIN_PASSWORD_HASH_ENV, PasswordHasher.hash(operationPassword)), teacherDAO);
+        AdminAuthenticator operationAuthenticator = database.TestAdminSupport.authenticator(operationAdmin, operationPassword, teacherDAO);
         AuthenticatedUser operationUser = operationAuthenticator.authenticate(operationAdmin, operationPassword);
         TeachersFrame.SQLiteTeacherProvider provider =
                 new TeachersFrame.SQLiteTeacherProvider(operationAuthenticator, operationUser, teacherDAO, courseDAO);
@@ -105,9 +103,7 @@ public final class TeachersFrameTest {
             require(teacherDAO.getTeacherById(removableTeacher.getTeacherId()) == null,
                     "unreferenced teacher should be deleted");
 
-            authenticator = new AdminAuthenticator(Map.of(
-                    AdminAuthenticator.ADMIN_USERNAME_ENV, adminUsername,
-                    AdminAuthenticator.ADMIN_PASSWORD_HASH_ENV, PasswordHasher.hash(adminPassword)), teacherDAO);
+            authenticator = database.TestAdminSupport.authenticator(adminUsername, adminPassword, teacherDAO);
             adminUser = authenticator.authenticate(adminUsername, adminPassword);
             teacherUser = authenticator.authenticate(updated.getUsername(), replacementPassword);
             require(TeachersFrame.isAuthorizedForTeacherManagement(authenticator, adminUser),

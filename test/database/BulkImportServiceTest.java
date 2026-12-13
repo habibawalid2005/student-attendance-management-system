@@ -33,9 +33,7 @@ public final class BulkImportServiceTest {
         Course course = null;
         String adminUsername = "bulk_admin_" + token;
         String adminPassword = "bulk-admin-pass-" + token;
-        AdminAuthenticator authenticator = new AdminAuthenticator(java.util.Map.of(
-                AdminAuthenticator.ADMIN_USERNAME_ENV, adminUsername,
-                AdminAuthenticator.ADMIN_PASSWORD_HASH_ENV, PasswordHasher.hash(adminPassword)), teacherDAO);
+        AdminAuthenticator authenticator = database.TestAdminSupport.authenticator(adminUsername, adminPassword, teacherDAO);
         var admin = authenticator.authenticate(adminUsername, adminPassword);
         BulkImportService service = new BulkImportService(authenticator, admin);
         try {
