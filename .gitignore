@@ -1,0 +1,82 @@
+# Build output
+/target/
+/out/
+/bin/
+*.class
+
+# Local application database, SQLite sidecars, backups, and exports
+/database/
+**/*.db
+**/*.db-*
+**/*.sqlite
+**/*.sqlite-*
+**/*.sqlite3
+**/*.sqlite3-*
+**/*-journal
+**/*-wal
+**/*-shm
+**/backups/
+*.bak
+*.backup
+*.dump
+*.csv
+*.xls
+*.xlsx
+
+# Screenshots and generated image assets
+/presentation/
+*.[pP][nN][gG]
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[jJ][pP][eE]
+*.[jJ][fF][iI][fF]
+*.[gG][iI][fF]
+*.[wW][eE][bB][pP]
+*.[bB][mM][pP]
+*.[tT][iI][fF]
+*.[tT][iI][fF][fF]
+*.[hH][eE][iI][cC]
+*.[hH][eE][iI][fF]
+*.[aA][vV][iI][fF]
+
+# Secrets and local environment configuration
+.env
+.env.*
+**/.env
+**/.env.*
+/credentials/
+/secrets/
+**/credentials/
+**/secrets/
+*.credentials
+*.secret
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+
+# IDE and editor state
+.idea/
+.vscode/
+.settings/
+*.iml
+.project
+.classpath
+*.swp
+*.swo
+*~
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+ehthumbs.db
+
+# Logs and crash dumps
+*.log
+hs_err_pid*
+replay_pid*
